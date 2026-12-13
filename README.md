@@ -1,65 +1,156 @@
 # Talent Market Scout Agent
 
-AI agent that turns a hiring request into an evidence-backed talent market brief. This repository is a Joveo technical assessment built around an explicit LangGraph workflow.
+An AI-powered hiring market research agent built using LangGraph, LangChain, Python, Qwen 2.5 and the Adzuna Jobs API.
 
-## What works in this stage
+## Overview
 
-- Typed graph state and a compiled `StateGraph`.
-- Conditional edges for an invalid request, clarification, tool calls, and search retries.
-- A real `interrupt()` pause and `Command(resume=...)` resume on the same `thread_id`, using `MemorySaver`.
-- Deterministic clarification for vague requests such as "Engineer" in "Texas". At most one interrupt. Remaining gaps become explicit assumptions.
-- Pydantic contracts for a job posting, a search plan, and the market brief.
-- Pytest coverage for the graph skeleton.
+Talent Market Scout Agent helps users understand the hiring market for a specific job role and location. It collects real job postings, analyses hiring patterns and generates a structured market brief.
 
-## What is not implemented yet
+The agent uses a graph-based workflow with human-in-the-loop clarification to handle incomplete or ambiguous hiring requests.
 
-- Live Adzuna HTTP calls. The tool is registered and returns an error. It does not invent postings.
-- The LLM search agent, title variations, market analysis, structured brief generation, and export.
-- The Streamlit research form.
+## Key Features
 
-No sample market report is included. A report will be added only after a real API run.
+- Accepts hiring requests with role, location, seniority and work mode.
+- Identifies unclear requests and asks clarification questions.
+- Uses LangGraph interrupts and resume functionality for human interaction.
+- Fetches real job postings using the Adzuna API.
+- Deduplicates job postings.
+- Broadens search criteria when insufficient postings are found.
+- Analyses job postings in batches using Qwen 2.5.
+- Generates structured market insights using Pydantic.
+- Produces JSON and Markdown market reports.
+- Saves generated reports in the outputs directory.
 
-## Stack
+## Architecture
 
-Python 3.13, LangGraph 1.1.2, langgraph-prebuilt 1.0.8, LangChain 1.2.12, LangChain Core 1.2.18, Pydantic 2.11, Streamlit 1.52. Versions are pinned in `requirements.txt`. `langgraph-prebuilt` 1.0.10 cannot import `ToolNode` with LangGraph 1.1.2, so 1.0.8 is the tested pin. `MemorySaver` in this release is the backwards-compatible name of `InMemorySaver`. Checkpoints live in the current process and disappear when it stops.
+The workflow consists of the following stages:
 
-## Layout
+1. Request Intake
+2. Request Clarification
+3. Search Planning
+4. Job Search
+5. Job Deduplication and Retry
+6. Batch Market Analysis
+7. Market Brief Generation
+8. Report Saving
+
+The workflow is implemented using LangGraph StateGraph and a typed AgentState.
+
+## Technology Stack
+
+- Python
+- LangGraph
+- LangChain
+- Qwen 2.5 3B
+- Ollama
+- Adzuna Jobs API
+- Pydantic
+- Streamlit (if the interface is included)
+
+## Project Structure
 
 ```text
-app/streamlit_app.py          placeholder UI
-src/config.py                 environment settings, no keys in graph state
-src/agent/                    state, nodes, routing, graph, prompts
-src/tools/                    Adzuna tool shell
-src/services/                 analysis services, not implemented yet
-src/schemas/                  Pydantic models
-tests/                        graph, clarification, and routing tests
-docs/architecture.md          graph and state write-up
+Talent Market Scout Agent/
+├── src/
+│   ├── analysis/
+│   ├── graph/
+│   └── tools/
+├── tests/
+├── outputs/
+├── samples/
+├── main.py
+├── run_graph.py
+├── requirements.txt
+├── .env.example
+└── README.md
 ```
 
-## Setup
+## Setup Instructions
+
+### 1. Clone the repository
+
+```bash
+git clone YOUR_PUBLIC_GITHUB_REPOSITORY_URL
+cd "Talent Market Scout Agent"
+```
+
+### 2. Create a virtual environment
+
+```bash
+python -m venv .venv
+```
+
+Activate it:
+
+Windows:
 
 ```powershell
-py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-copy .env.example .env
+.venv\Scripts\activate
 ```
 
-Fill in `.env` when you are ready to call a model or Adzuna. Do not commit `.env`.
+### 3. Install dependencies
 
-## Tests
-
-```powershell
-.\.venv\Scripts\python.exe -m pytest
+```bash
+pip install -r requirements.txt
 ```
 
-## Run
+### 4. Install and start Ollama
 
-```powershell
-.\.venv\Scripts\python.exe run.py
+Download Ollama from https://ollama.com/
+
+Pull the model:
+
+```bash
+ollama pull qwen2.5:3b
 ```
 
-That command exits with a message. The UI is not ready.
+### 5. Configure environment variables
 
-## AI-assisted development
+Copy `.env.example` to `.env` and enter your Adzuna API credentials.
 
-This project is being built with assistance from Cursor Grok 4.7. The graph design, package pins, and tests were reviewed against LangGraph 1.1.2 on this machine.
+### 6. Run the application
+
+```bash
+python run_graph.py
+```
+
+## Running Tests
+
+Run the test suite using:
+
+```bash
+python -m pytest -q
+```
+
+Individual workflow tests can also be executed using:
+
+```bash
+python -m tests.test_complete_workflow
+```
+
+## Output
+
+The agent generates:
+
+- `outputs/market_brief.json`
+- `outputs/market_brief.md`
+
+## Known Limitations
+
+- Job search results depend on the availability and coverage of the Adzuna API.
+- Local LLM response quality depends on the selected model.
+- Salary information may be unavailable in some job postings.
+- Market findings are based on the collected postings and should not be treated as a complete representation of the entire hiring market.
+- Search and analysis may take time depending on the number of job postings and local hardware resources.
+
+## Future Improvements
+
+- Add a user-friendly interface.
+- Improve evidence validation and report accuracy.
+- Add more job data sources.
+- Support configurable search filters and analysis parameters.
+- Improve LLM response validation and retry handling.
+
+## Author
+
+Developed as part of the Joveo AI Enablement Intern Technical Assessment.
